@@ -310,15 +310,6 @@ function checkYear(){
  latestYear=next
  updateArchive()
 }
-function migrateHash(){
- const key=location.hash.slice(1)
- if(!key) return
- const legacy=/^studies\/(\d+)$/.exec(key)
- const item=legacy && studies[Number(legacy[1])]
- history.replaceState(null,'',route(item?'selected/'+item.id:key))
-}
-migrateHash()
-window.onhashchange=()=>{migrateHash();render()}
 window.onpopstate=render
 document.addEventListener('click',event=>{
  const a=event.target.closest('a')
