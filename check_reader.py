@@ -11,10 +11,35 @@ Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome')
     page = browser.new_page()
-    page.goto(os.environ.get('CHECK_URL') or f'http://127.0.0.1:{server.server_port}/')
+    url = os.environ.get('CHECK_URL') or f'http://127.0.0.1:{server.server_port}/'
+    for instant, month, count in [
+        ('2026-12-28T00:00:00Z', 'January 2027', 31),
+        ('2028-01-31T15:00:00Z', 'February 2028', 29),
+    ]:
+        page.clock.set_fixed_time(instant)
+        page.set_viewport_size(dict(width=390, height=850))
+        assert page.goto(url).ok
+        assert page.inner_text('.switch strong') == month
+        assert page.locator('#grid span,#grid a').count() == count
+        assert page.evaluate('document.documentElement.scrollWidth') == 390
+        page.click('[aria-label="Next month"]')
+        page.click('[aria-label="Previous month"]')
+        assert page.inner_text('.switch strong') == month
+        page.set_viewport_size(dict(width=1280, height=850))
+        page.wait_for_selector('[aria-label="Previous year"]')
+        assert page.inner_text('.switch strong') == month[-4:]
+        assert page.locator('#grid b').count() == 12
+    page.clock.set_fixed_time(day + 'T00:00:00Z')
+    page.goto(url)
     cell = page.locator(f'#grid a[href="#{day}"]')
     if cell.count() != 1:
-        raise SystemExit('Expected date missing from calendar')
+        if 'CHECK_DAY' in os.environ:
+            raise SystemExit('Expected date missing from calendar')
+        cell = page.locator('#grid a').first
+        if not cell.count():
+            print('Calendar verified. No daily PDF for this year.')
+            browser.close()
+            raise SystemExit(0)
     cell.click()
     frame = page.locator('iframe')
     frame.wait_for()

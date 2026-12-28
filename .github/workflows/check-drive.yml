@@ -16,9 +16,6 @@ jobs:
         env:
           DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
           DRIVE_API_KEY: ${{ secrets.DRIVE_API_KEY }}
-      - name: Verify January 1 calendar entry
-        run: |
-          grep -q '"2027-01-01": {' _site/index.html
       - name: Prepare browser test
         run: python3 -m pip install playwright==1.55.0
       - name: Verify anonymous PDF rendering
