@@ -53,9 +53,12 @@ h2{font-size:24px;margin:27px 0 8px}
 #updates a{display:grid;grid-template-columns:145px 1fr auto;gap:6px;align-items:baseline;padding:6px 0;text-decoration:none;font-size:17px;overflow-wrap:anywhere}
 #updates a:hover span{text-decoration:underline}
 #updates time{font:13px Arial;color:#62697a}
-@media(max-width:600px){
- #updates a{grid-template-columns:1fr auto;gap:2px 8px}
- #updates span{grid-row:2;grid-column:1/-1}
+@media(max-width:700px){
+ #updates h2{margin-bottom:4px}
+ #updates a{grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px;white-space:nowrap;font-size:16px}
+ #updates small,#updates .desktop{display:none}
+ #updates span{overflow:hidden;text-overflow:ellipsis}
+ #updates time{font-size:12px}
 }
 .subject{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .subject h3{margin-bottom:8px}
@@ -260,13 +263,21 @@ function showUpdates(entries){
   const type=document.createElement('small')
   type.textContent=item.day?'Daily Notes':'Selected Notes'
   const title=document.createElement('span')
-  title.textContent=item.day?label(item.day):item.subject+' · '+item.title
+  const prefix=document.createElement('span')
+  prefix.className='desktop'
+  if(!item.day) prefix.textContent=item.subject+' · '
+  title.append(prefix,item.day?label(item.day):item.title)
+  a.title=title.textContent
   const time=document.createElement('time')
   time.dateTime=stamp(item)
   time.textContent=new Date(stamp(item)).toLocaleDateString('en-US',{
    timeZone:'Asia/Seoul',month:'short',day:'numeric',year:'numeric'
   })
-  time.textContent='Updated '+time.textContent
+  const updated=document.createElement('span')
+  updated.className='desktop'
+  updated.textContent='Updated '
+  time.prepend(updated)
+  a.setAttribute('aria-label',[type.textContent,title.textContent,time.textContent].join(', '))
   a.append(type,title,time)
   list.append(a)
  }
