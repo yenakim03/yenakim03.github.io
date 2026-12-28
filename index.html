@@ -39,8 +39,13 @@ iframe{width:100%;height:75vh;border:0;background:#f2f4f9}
 main{padding-bottom:65px}
 @media(max-width:700px){
 body{width:90%}nav{gap:16px;font-size:16px}.switch{gap:0}button{padding:6px}
-#grid{grid-template-columns:32px repeat(31,1fr);gap:1px;font-size:11px;row-gap:5px}
-#grid span,#grid a{font-size:0;aspect-ratio:auto;height:18px}
+#grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:16px}
+#grid span,#grid a{aspect-ratio:auto;height:clamp(44px,12vw,60px)}
+#grid span{color:#586277}
+#grid b{text-align:center;font-size:12px;padding:5px 0 10px;color:#62697a}
+main nav .switch:not(:empty){width:100%;justify-content:space-between;margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.switch button{width:44px;height:44px}
+.switch strong{font-weight:400;font-size:20px}
 h2{font-size:24px;margin:27px 0 8px}
 }
 #updates{padding:6px 0 18px;border-bottom:1px solid var(--line);margin-bottom:14px}
@@ -133,21 +138,52 @@ function reader(id,title){
  frame.src=base+'/preview'
  content.append(frame)
 }
+const mobile=matchMedia('(max-width:700px)')
+const seoulMonth=()=>new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul',year:'numeric'})<firstYear
+ ? 1 : Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul',month:'numeric'}))
+let shownMonth=seoulMonth()
+mobile.addEventListener('change',()=>{if($('#grid')) historyGrid()})
 function historyGrid(){
  $('.switch').innerHTML='<button aria-label="Previous year">←</button><strong>'+year+'</strong><button aria-label="Next year">→</button>'
  content.innerHTML='<div id="grid"></div>'
  const buttons=$(".switch").querySelectorAll('button')
- buttons[1].disabled=year>=latestYear
- buttons[0].disabled=year<=firstYear
- buttons.forEach((button,i)=>button.onclick=()=>{year+=i?1:-1;historyGrid()})
- for(let m=1;m<=12;m++){
-  const month=document.createElement('b')
-  month.textContent=new Date(year,m-1,1).toLocaleString('en',{month:'short'})
-  $('#grid').append(month)
-  for(let d=1;d<=31;d++){
+ const monthly=mobile.matches
+ const grid=$('#grid')
+ if(monthly){
+  $('.switch strong').textContent=new Date(year,shownMonth-1,1).toLocaleString('en-US',{month:'long',year:'numeric'})
+  for(const day of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']){
+   const heading=document.createElement('b')
+   heading.textContent=day
+   grid.append(heading)
+  }
+  for(let i=0;i<new Date(year,shownMonth-1,1).getDay();i++) grid.append(document.createElement('i'))
+ }
+ buttons[1].disabled=year>=latestYear && (!monthly || shownMonth===12)
+ buttons[0].disabled=year<=firstYear && (!monthly || shownMonth===1)
+ buttons.forEach((button,i)=>{
+  if(monthly) button.setAttribute('aria-label',i?'Next month':'Previous month')
+  button.onclick=()=>{
+   const delta=i?1:-1
+   if(monthly){
+    const target=new Date(year,shownMonth-1+delta,1)
+    year=target.getFullYear()
+    shownMonth=target.getMonth()+1
+   }else year+=delta
+   historyGrid()
+   $('.switch').querySelectorAll('button')[i].focus({preventScroll:true})
+  }
+ })
+ for(let m=monthly?shownMonth:1;m<=(monthly?shownMonth:12);m++){
+  if(!monthly){
+   const month=document.createElement('b')
+   month.textContent=new Date(year,m-1,1).toLocaleString('en',{month:'short'})
+   grid.append(month)
+  }
+  const days=new Date(year,m,0).getDate()
+  for(let d=1;d<=(monthly?days:31);d++){
    const date=year+'-'+pad(m)+'-'+pad(d)
    let cell=document.createElement('i')
-   if(d<=new Date(year,m,0).getDate()){
+   if(d<=days){
     cell=notes[date]?link(d,date):document.createElement('span')
     cell.textContent=d
     cell.title=label(date)
@@ -204,6 +240,7 @@ function render(){
   }
  }else if(dates.includes(key)){
   year=Number(key.slice(0,4))
+  shownMonth=Number(key.slice(5,7))
   const i=dates.indexOf(key)
   const controls=row()
   if(dates[i+1]) controls.append(link('← Previous',dates[i+1]))
@@ -250,7 +287,7 @@ function updateArchive(){
 function checkYear(){
  const next=seoulYear()
  if(next===latestYear) return
- if(year===latestYear) year=next
+ if(year===latestYear){year=next;shownMonth=1}
  latestYear=next
  updateArchive()
 }
