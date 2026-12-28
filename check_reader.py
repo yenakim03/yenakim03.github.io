@@ -30,8 +30,16 @@ with sync_playwright() as pw:
         assert page.inner_text('.switch strong') == month[-4:]
         assert page.locator('#grid b').count() == 12
     page.clock.set_fixed_time(day + 'T00:00:00Z')
-    page.goto(url)
-    cell = page.locator(f'#grid a[href="#{day}"]')
+    for old, path in [('studies','selected'), ('daily','daily')]:
+        assert page.goto(url+path+'/').ok
+        assert page.reload().ok
+        assert page.locator('main nav [aria-current]').get_attribute('href') == '/'+path+'/'
+        page.goto(url+'#'+old)
+        page.wait_for_url(url+path+'/')
+    page.click('main nav a[href="/selected/"]')
+    page.go_back()
+    page.wait_for_selector('#grid')
+    cell = page.locator(f'#grid a[href="/daily/?date={day}"]')
     if cell.count() != 1:
         if 'CHECK_DAY' in os.environ:
             raise SystemExit('Expected date missing from calendar')

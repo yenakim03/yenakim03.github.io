@@ -104,5 +104,7 @@ if __name__ == "__main__":
     notes, studies = collect(folder)
     print(f"Drive folders verified. Daily Notes: {len(notes)}, Selected Notes: {len(studies)}")
     html = build(Path("index.html").read_text(), notes, studies)
-    Path("_site").mkdir(exist_ok=True)
-    Path("_site/index.html").write_text(html)
+    for directory in ("", "daily", "selected"):
+        target = Path("_site") / directory
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "index.html").write_text(html)

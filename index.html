@@ -68,8 +68,8 @@ h2{font-size:24px;margin:27px 0 8px}
 .subject summary:hover{color:var(--blue)}
 </style>
 <header>
- <a id="name" href="./" title="Reload home">Yena Kim</a>
- <nav aria-label="Main"><a href="#daily">Math Archive</a></nav>
+ <a id="name" href="/" title="Reload home">Yena Kim</a>
+ <nav aria-label="Main"><a href="/daily/">Math Archive</a></nav>
 </header>
 <main>
 <h1>Math Archive</h1>
@@ -86,8 +86,8 @@ h2{font-size:24px;margin:27px 0 8px}
  <div id="recent"></div>
 </section>
 <nav aria-label="Math Archive">
- <a href="#daily">Daily Notes</a>
- <a href="#studies">Selected Notes</a>
+ <a href="/daily/">Daily Notes</a>
+ <a href="/selected/">Selected Notes</a>
  <div class="switch"></div>
 </nav>
 <div id="content"></div>
@@ -111,10 +111,16 @@ const pad = n => String(n).padStart(2,'0')
 const label = date => new Date(date+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'long'})
 const content = $('#content')
 
+function route(key){
+ if(key==='studies') return '/selected/'
+ if(key.startsWith('selected/')) return '/selected/?id='+encodeURIComponent(key.slice(9))
+ if(/^\d{4}-\d\d-\d\d$/.test(key)) return '/daily/?date='+key
+ return '/daily/'
+}
 function link(text,hash){
  const a=document.createElement('a')
  a.textContent=text
- a.href='#'+hash
+ a.href=route(hash)
  return a
 }
 function row(){
@@ -225,8 +231,10 @@ function selectedList(subject){
  content.append(section)
 }
 function render(){
- const key=location.hash.slice(1)
- const study=studies.find(s=>key==='selected/'+s.id) || (/^studies\/\d+$/.test(key)?studies[Number(key.split('/')[1])]:null)
+ const params=new URLSearchParams(location.search)
+ const selected=location.pathname.startsWith('/selected/')
+ const key=selected ? (params.get('id')?'selected/'+params.get('id'):'studies') : params.get('date')
+ const study=studies.find(s=>key==='selected/'+s.id)
  const isStudy=key==='studies'||!!study
  const title=isStudy?'Selected Notes':'Daily Notes'
  $('.switch').replaceChildren()
@@ -302,13 +310,24 @@ function checkYear(){
  latestYear=next
  updateArchive()
 }
-$('#name').onclick=event=>{
- if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
- event.preventDefault()
- history.replaceState(null,'',location.pathname+location.search)
- location.reload()
+function migrateHash(){
+ const key=location.hash.slice(1)
+ if(!key) return
+ const legacy=/^studies\/(\d+)$/.exec(key)
+ const item=legacy && studies[Number(legacy[1])]
+ history.replaceState(null,'',route(item?'selected/'+item.id:key))
 }
-window.onhashchange=render
+migrateHash()
+window.onhashchange=()=>{migrateHash();render()}
+window.onpopstate=render
+document.addEventListener('click',event=>{
+ const a=event.target.closest('a')
+ if(!a || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+ if(a.origin!==location.origin || !['/daily/','/selected/'].includes(a.pathname)) return
+ event.preventDefault()
+ if(a.href!==location.href) history.pushState(null,'',a.href)
+ render()
+})
 document.addEventListener('visibilitychange',checkYear)
 setInterval(checkYear,60000)
 updateArchive()
