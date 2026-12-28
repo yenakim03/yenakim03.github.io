@@ -23,3 +23,8 @@ jobs:
         run: python3 -m pip install playwright==1.55.0
       - name: Verify anonymous PDF rendering
         run: python3 check_reader.py
+      - name: Verify published site
+        if: github.event.repository.has_pages
+        run: python3 check_reader.py
+        env:
+          CHECK_URL: https://yenakim03.github.io/

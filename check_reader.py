@@ -11,7 +11,7 @@ Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome')
     page = browser.new_page()
-    page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.goto(os.environ.get('CHECK_URL') or f'http://127.0.0.1:{server.server_port}/')
     cell = page.locator(f'#grid a[href="#{day}"]')
     if cell.count() != 1:
         raise SystemExit('Expected date missing from calendar')
