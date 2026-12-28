@@ -1,0 +1,39 @@
+name: Refresh math archive
+on:
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Check Drive without deploying
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: math-archive
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && vars.ARCHIVE_ENABLED != 'false' && (github.event.repository.has_pages || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest
+      - run: python3 sync.py
+        env:
+          DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
+          DRIVE_API_KEY: ${{ secrets.DRIVE_API_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ !inputs.check_only }}
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        if: ${{ !inputs.check_only }}
